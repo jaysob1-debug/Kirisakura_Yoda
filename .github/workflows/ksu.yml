@@ -19,7 +19,7 @@ jobs:
           export PATH=/usr/lib/llvm-13/bin:$PATH
           M="KCFLAGS=-I$PWD/techpack/audio/include O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-"
           make $M kirisakura_defconfig
-          make $M -k -j$(nproc)
+          make $M -k -j$(nproc) Image.gz-dtb
       - uses: actions/upload-artifact@v4
         with:
           name: kernel

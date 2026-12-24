@@ -1,0 +1,72 @@
+name: Build ROG2 Stock ROM KernelSU
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Kirisakura Yoda Source
+        uses: actions/checkout@v4
+        with:
+          depth: 1
+
+      - name: Install Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libncurses5-dev lz4 python3 python-is-python3 zip
+
+      - name: Download Toolchain (Clang + GCC)
+        run: |
+          git clone --depth=1 https://github.com clang
+          git clone --depth=1 https://github.com gcc64
+          git clone --depth=1 https://github.com gcc32
+
+      - name: Setup KernelSU-Next (Legacy Non-GKI)
+        run: |
+          curl -LSs "https://githubusercontent.com" | bash -s legacy
+
+      - name: Configure Defconfig & Enable KSU
+        run: |
+          export ARCH=arm64
+          export SUBARCH=arm64
+          export PATH="$PWD/clang/bin:$PWD/gcc64/bin:$PWD/gcc32/bin:$PATH"
+
+          make O=out ARCH=arm64 vendor/sm8150-perf_defconfig
+          ./scripts/config --file out/.config \
+            -e KPROBES \
+            -e HAVE_KPROBES \
+            -e KPROBE_EVENTS \
+            -e KSU \
+            -e KSU_KPROBE_HOOKS \
+            -d CFI_CLANG \
+            -d MODULE_SIG \
+            -d MODULE_SIG_FORCE
+          make O=out ARCH=arm64 olddefconfig
+
+      - name: Compile Kernel Image
+        run: |
+          export ARCH=arm64
+          export SUBARCH=arm64
+          export PATH="$PWD/clang/bin:$PWD/gcc64/bin:$PWD/gcc32/bin:$PATH"
+
+          make -j$(nproc --all) O=out ARCH=arm64 \
+            CC=clang \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-android- \
+            CROSS_COMPILE_ARM32=arm-linux-androideabi- \
+            Image.gz-dtb
+
+      - name: Package with AnyKernel3
+        run: |
+          git clone --depth=1 https://github.com
+          cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
+          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' AnyKernel3/anykernel.sh
+          cd AnyKernel3 && zip -r9 ../ROG2-Stock-Android11-KSU.zip * -x .git README.md *placeholder
+
+      - name: Upload Kernel Zip Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROG2-Stock-Android11-KSU
+          path: ROG2-Stock-Android11-KSU.zip

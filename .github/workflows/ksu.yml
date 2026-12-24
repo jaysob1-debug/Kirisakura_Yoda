@@ -13,6 +13,7 @@ jobs:
           git config --global --add safe.directory '*'
           rm -rf net/wireguard /tmp/wg && git clone --depth=1 -b v1.0.20220627 https://github.com/WireGuard/wireguard-linux-compat /tmp/wg && cp -r /tmp/wg/src net/wireguard && sed -i "s/tristate/bool/;s/default m/default y/" net/wireguard/Kconfig && touch net/wireguard/.check
           curl -LSs https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh | bash -s legacy
+          sed -i "s/EPOLLIN/POLLIN/g;s/EPOLLRDNORM/POLLRDNORM/g;1i #include <linux/poll.h>" drivers/kernelsu/policy/uid_policy.c
           printf '\nCONFIG_KPROBES=y\nCONFIG_KPROBE_EVENTS=y\nCONFIG_KSU=y\nCONFIG_KSU_KPROBE_HOOKS=y\nCONFIG_KSU_KPROBES_HOOK=y\n' >> arch/arm64/configs/kirisakura_defconfig
           export PATH=/usr/lib/llvm-13/bin:$PATH
           M="O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-"

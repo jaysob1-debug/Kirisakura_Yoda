@@ -1,0 +1,23 @@
+name: ksu
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y git curl ca-certificates bc bison flex libssl-dev libelf-dev make cpio python3 gcc g++ clang-13 lld-13 llvm-13 gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+      - uses: actions/checkout@v4
+      - run: |
+          git config --global --add safe.directory '*'
+          curl -LSs https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh | bash -s legacy
+          printf '\nCONFIG_KPROBES=y\nCONFIG_KPROBE_EVENTS=y\nCONFIG_KSU=y\nCONFIG_KSU_KPROBE_HOOKS=y\nCONFIG_KSU_KPROBES_HOOK=y\n' >> arch/arm64/configs/kirisakura_defconfig
+          export PATH=/usr/lib/llvm-13/bin:$PATH
+          M="O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-"
+          make $M kirisakura_defconfig
+          make $M -j$(nproc)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel
+          path: out/arch/arm64/boot/Image*

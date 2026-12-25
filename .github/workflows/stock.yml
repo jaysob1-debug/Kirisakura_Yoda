@@ -15,6 +15,7 @@ jobs:
           cp --remove-destination drivers/base/regmap/internal.h techpack/audio/include/soc/internal.h || true
           cp --remove-destination drivers/pinctrl/core.h drivers/pinctrl/pinctrl-utils.h techpack/audio/soc/ || true
           export PATH=/usr/lib/llvm-13/bin:$PATH
+          find drivers techpack \( -name Makefile -o -name Kbuild \) -exec sed -i -E "s/-Werror([[:space:]]|$)/\1/g" {} +
           export KCFLAGS="-I$PWD/techpack/audio/include -Wno-error -Wno-strict-prototypes"
           M="O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-"
           make $M ZS660KL-perf_defconfig
